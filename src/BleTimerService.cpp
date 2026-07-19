@@ -92,19 +92,32 @@ void BleTimerService::begin() {
     LOG.println("BleTimerService: advertising started");
 }
 
+void BleTimerService::setEventSemaphore(SemaphoreHandle_t sem) {
+    eventSemaphore_ = sem;
+}
+
 void BleTimerService::onSetTimeWrite(uint32_t seconds) {
     DLOG.printf("BleTimerService::onSetTimeWrite: pendingDurationSec=%u\n", seconds);
     pendingDurationSec_ = seconds;
     hasNewDuration_ = true;
+    if (eventSemaphore_ != nullptr) {
+        xSemaphoreGive(eventSemaphore_);
+    }
 }
 
 void BleTimerService::onControlWrite(uint8_t command) {
     if (command == 0x01) {
         DLOG.println("BleTimerService::onControlWrite: START requested");
         startRequested_ = true;
+        if (eventSemaphore_ != nullptr) {
+            xSemaphoreGive(eventSemaphore_);
+        }
     } else if (command == 0x00) {
         DLOG.println("BleTimerService::onControlWrite: STOP requested");
         stopRequested_ = true;
+        if (eventSemaphore_ != nullptr) {
+            xSemaphoreGive(eventSemaphore_);
+        }
     } else {
         LOG.printf("BleTimerService::onControlWrite: unknown command=0x%02X\n", command);
     }

@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">UVTimer</string>
+
+    <string name="scan">Skanuj</string>
+    <string name="scanning">Skanowanie…</string>
+    <string name="stop_scan">Zatrzymaj skanowanie</string>
+    <string name="connecting">Łączenie…</string>
+    <string name="disconnect">Rozłącz</string>
+    <string name="start">START</string>
+    <string name="stop">STOP</string>
+    <string name="minutes">min</string>
+    <string name="seconds">sek</string>
+    <string name="recent_times">Ostatnio użyte</string>
+    <string name="no_devices">Nie znaleziono urządzeń. Naciśnij „Skanuj".</string>
+    <string name="devices_header">Wybierz lampę UV</string>
+    <string name="unknown_device">Nieznane urządzenie</string>
+    <string name="permission_rationale">Aplikacja potrzebuje uprawnień Bluetooth, aby wyszukać i połączyć się z lampą UV.</string>
+    <string name="grant_permissions">Przyznaj uprawnienia</string>
+    <string name="bluetooth_disabled">Włącz Bluetooth, aby wyszukać lampę UV.</string>
+</resources>
