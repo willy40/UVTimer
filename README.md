@@ -2,6 +2,11 @@
 
 This project is a modern, BLE-controlled replacement for the traditional NE555 hardware timer used in UV nail lamps. It replaces the legacy analog timer with an ESP32 microcontroller, enabling precise wireless control via an Android application.
 
+## Background & Inspiration
+
+This project is designed to upgrade and replace the classic analog circuit based on the NE555 timer and BT134/BT136 triac. For a detailed breakdown of how the original UV lamps operate, their schematics, and common hardware issues, check out this excellent reference article:
+* **Project Context & Teardown:** [Jak naprawić suszarkę do paznokci (lampę UV)](https://wiedza-jest-super.blogspot.com/2017/03/jak-naprawic-suszarke-do-paznokci-lampe.html)
+
 ## Features
 
 * **Direct Triac Control:** The base circuit connects directly to a BT136 triac via a current-limiting resistor.
@@ -15,7 +20,6 @@ This project is a modern, BLE-controlled replacement for the traditional NE555 h
 ```text
 ├── include/            # ESP32: Header files (.h)
 ├── src/                # ESP32: Source code (.cpp)
-├── test/               # ESP32: Unit tests
 ├── platformio.ini      # ESP32: PlatformIO configuration file
 ├── .gitignore          # Git ignore rules
 ├── README.md           # Project documentation
@@ -41,4 +45,4 @@ This project is a modern, BLE-controlled replacement for the traditional NE555 h
 
 ## License
 
-This project is licensed under the MIT License
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
