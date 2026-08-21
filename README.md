@@ -1,4 +1,12 @@
 # ESP32 UV Nail Lamp Timer (NE555 Replacement)
+![Android](https://img.shields.io/badge/Android-3DDC84.svg?style=for-the-badge&logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF.svg?style=for-the-badge&logo=kotlin&logoColor=white)
+![C++](https://img.shields.io/badge/C%2B%2B-00599C.svg?style=for-the-badge&logo=cplusplus&logoColor=white)
+![ESP32](https://img.shields.io/badge/ESP32-E7352C.svg?style=for-the-badge&logo=espressif&logoColor=white)
+![PlatformIO](https://img.shields.io/badge/PlatformIO-F34F29.svg?style=for-the-badge&logo=platformio&logoColor=white)
+![KiCad](https://img.shields.io/badge/KiCad-1A2C5B.svg?style=for-the-badge&logo=kicad&logoColor=white)
+![Bluetooth](https://img.shields.io/badge/Bluetooth_LE-0082FC.svg?style=for-the-badge&logo=bluetooth&logoColor=white)
+![Hardware](https://img.shields.io/badge/PCB-UV_Lamp-purple.svg?style=for-the-badge)
 
 This project is a modern, BLE-controlled replacement for the traditional NE555 hardware timer used in UV nail lamps. It replaces the legacy analog timer with an ESP32 microcontroller, enabling precise wireless control via an Android application.
 
