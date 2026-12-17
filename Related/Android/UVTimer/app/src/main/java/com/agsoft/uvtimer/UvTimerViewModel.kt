@@ -8,14 +8,13 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import com.agsoft.uvtimer.ble.DiscoveredDevice
 import com.agsoft.uvtimer.ble.UvTimerBleManager
+import org.json.JSONArray
+import org.json.JSONObject
 
 enum class ConnectionState { DISCONNECTED, SCANNING, CONNECTING, READY }
 
-/**
- * Jedyne źródło prawdy dla ekranu UVTimer. Spina UI z [UvTimerBleManager]:
- * przechowuje stan połączenia, listę urządzeń, wybrany czas oraz odliczanie
- * raportowane przez urządzenie (notify STATUS).
- */
+data class TimerProfile(val name: String, val seconds: Int)
+
 class UvTimerViewModel(application: Application) : AndroidViewModel(application) {
 
     var connectionState by mutableStateOf(ConnectionState.DISCONNECTED)
@@ -24,25 +23,28 @@ class UvTimerViewModel(application: Application) : AndroidViewModel(application)
     var devices by mutableStateOf<List<DiscoveredDevice>>(emptyList())
         private set
 
-    var selectedMinutes by mutableStateOf(0)
-        private set
-
     var selectedSeconds by mutableStateOf(0)
         private set
 
-    /** Pozostałe sekundy odliczania z notify STATUS (0 = bezczynny). */
     var remainingSeconds by mutableStateOf(0)
         private set
 
-    /** Czas wysłany przy ostatnim starcie — do wyliczenia postępu pierścienia. */
     var startedTotalSeconds by mutableStateOf(0)
         private set
 
-    /**
-     * Ostatnio użyte czasy (w sekundach), od najnowszego. Zapisywane przy STARCIE
-     * i trwałe między uruchomieniami apki ([SharedPreferences]) — do szybkiego wyboru.
-     */
     var recentTimes by mutableStateOf<List<Int>>(emptyList())
+        private set
+
+    var profiles by mutableStateOf<List<TimerProfile>>(emptyList())
+        private set
+
+    var selectedProfileName by mutableStateOf<String?>(null)
+        private set
+
+    val selectedProfile: TimerProfile?
+        get() = profiles.find { it.name.equals(selectedProfileName, ignoreCase = true) }
+
+    var bluetoothOff by mutableStateOf(false)
         private set
 
     val isRunning: Boolean get() = remainingSeconds > 0
@@ -57,6 +59,11 @@ class UvTimerViewModel(application: Application) : AndroidViewModel(application)
                 devices = devices + device
             }
         },
+        onScanStopped = {
+            if (connectionState == ConnectionState.SCANNING) {
+                connectionState = ConnectionState.DISCONNECTED
+            }
+        },
         onConnecting = { connectionState = ConnectionState.CONNECTING },
         onReady = { connectionState = ConnectionState.READY },
         onDisconnected = {
@@ -67,15 +74,13 @@ class UvTimerViewModel(application: Application) : AndroidViewModel(application)
         },
         onRemainingSeconds = { seconds ->
             remainingSeconds = seconds
-            // Mianownik postępu (total) wyprowadzamy z pierwszej/najwyższej wartości
-            // STATUS, a NIE z SET_TIME — wyświetlacz jest w 100% sterowany
-            // powiadomieniami. Pierwsze "5" jest więc pełnoprawną, liczoną sekundą.
             startedTotalSeconds = if (seconds == 0) 0 else maxOf(startedTotalSeconds, seconds)
         },
     )
 
     init {
         recentTimes = loadRecentTimes()
+        profiles = loadProfiles()
     }
 
     fun isBluetoothEnabled(): Boolean = ble.isBluetoothEnabled()
@@ -83,8 +88,10 @@ class UvTimerViewModel(application: Application) : AndroidViewModel(application)
     fun onScanClicked() {
         if (connectionState != ConnectionState.DISCONNECTED) return
         devices = emptyList()
+        bluetoothOff = !ble.isBluetoothEnabled()
+        if (bluetoothOff) return
         connectionState = ConnectionState.SCANNING
-        ble.startScan()
+        if (!ble.startScan()) connectionState = ConnectionState.DISCONNECTED
     }
 
     fun onDeviceSelected(address: String) {
@@ -95,37 +102,48 @@ class UvTimerViewModel(application: Application) : AndroidViewModel(application)
         ble.disconnect()
     }
 
-    fun setMinutes(value: Int) {
-        selectedMinutes = value.coerceIn(0, MAX_MINUTES)
-        // Max 99:00 — przy 99 minutach sekundy muszą być 0.
-        if (selectedMinutes == MAX_MINUTES) selectedSeconds = 0
-    }
-
     fun setSeconds(value: Int) {
-        selectedSeconds = if (selectedMinutes == MAX_MINUTES) 0 else value.coerceIn(0, 59)
+        selectedSeconds = value.coerceIn(0, MAX_SECONDS)
     }
 
-    /** Ustawia koła na wybrany z listy czas (w sekundach). */
     fun onRecentTimeSelected(totalSeconds: Int) {
-        setMinutes(totalSeconds / 60)
-        setSeconds(totalSeconds % 60)
+        setSeconds(totalSeconds)
+    }
+
+    fun onProfileSelected(profile: TimerProfile) {
+        selectedProfileName = profile.name
+        setSeconds(profile.seconds)
+    }
+
+    fun saveProfile(name: String) {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty() || selectedSeconds <= 0) return
+        val profile = TimerProfile(trimmed, selectedSeconds)
+        profiles = (profiles.filterNot { it.name.equals(trimmed, ignoreCase = true) } + profile)
+            .sortedBy { it.name.lowercase() }
+        selectedProfileName = trimmed
+        persistProfiles()
+    }
+
+    fun deleteProfile(profile: TimerProfile) {
+        profiles = profiles - profile
+        if (selectedProfileName.equals(profile.name, ignoreCase = true)) selectedProfileName = null
+        persistProfiles()
     }
 
     fun onStartStopClicked() {
         if (isRunning) {
             ble.stopExposure()
         } else {
-            val total = selectedMinutes * 60 + selectedSeconds
+            val total = selectedSeconds
             if (total <= 0) return
             rememberTime(total)
-            // Nie zasiewamy ekranu — total i licznik ustawi dopiero pierwszy STATUS.
             startedTotalSeconds = 0
             remainingSeconds = 0
             ble.startExposure(total)
         }
     }
 
-    /** Dokłada czas na początek listy ostatnich (bez duplikatów) i utrwala. */
     private fun rememberTime(totalSeconds: Int) {
         recentTimes = (listOf(totalSeconds) + recentTimes.filter { it != totalSeconds })
             .take(MAX_RECENT_TIMES)
@@ -136,8 +154,22 @@ class UvTimerViewModel(application: Application) : AndroidViewModel(application)
         (prefs.getString(KEY_RECENT_TIMES, "") ?: "")
             .split(",")
             .mapNotNull { it.toIntOrNull() }
-            .filter { it > 0 }
+            .filter { it in 1..MAX_SECONDS }
             .take(MAX_RECENT_TIMES)
+
+    private fun persistProfiles() {
+        val json = JSONArray()
+        profiles.forEach { json.put(JSONObject().put("name", it.name).put("seconds", it.seconds)) }
+        prefs.edit().putString(KEY_PROFILES, json.toString()).apply()
+    }
+
+    private fun loadProfiles(): List<TimerProfile> = runCatching {
+        val json = JSONArray(prefs.getString(KEY_PROFILES, "[]") ?: "[]")
+        (0 until json.length()).map { i ->
+            val o = json.getJSONObject(i)
+            TimerProfile(o.getString("name"), o.getInt("seconds"))
+        }.filter { it.name.isNotBlank() && it.seconds in 1..MAX_SECONDS }
+    }.getOrDefault(emptyList())
 
     override fun onCleared() {
         super.onCleared()
@@ -145,9 +177,10 @@ class UvTimerViewModel(application: Application) : AndroidViewModel(application)
     }
 
     companion object {
-        const val MAX_MINUTES = 99
+        const val MAX_SECONDS = 999
         private const val MAX_RECENT_TIMES = 5
         private const val PREFS_NAME = "uvtimer_prefs"
         private const val KEY_RECENT_TIMES = "recent_times"
+        private const val KEY_PROFILES = "profiles"
     }
 }

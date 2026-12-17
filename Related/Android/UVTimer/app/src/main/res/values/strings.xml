@@ -1,20 +1,31 @@
 <resources>
     <string name="app_name">UVTimer</string>
 
-    <string name="scan">Skanuj</string>
-    <string name="scanning">Skanowanie…</string>
-    <string name="stop_scan">Zatrzymaj skanowanie</string>
-    <string name="connecting">Łączenie…</string>
-    <string name="disconnect">Rozłącz</string>
+    <string name="scan">Scan</string>
+    <string name="scanning">Scanning…</string>
+    <string name="bluetooth_off">Bluetooth is off — turn it on and try again</string>
+    <string name="stop_scan">Stop scanning</string>
+    <string name="connecting">Connecting…</string>
+    <string name="disconnect">Disconnect</string>
     <string name="start">START</string>
     <string name="stop">STOP</string>
     <string name="minutes">min</string>
-    <string name="seconds">sek</string>
-    <string name="recent_times">Ostatnio użyte</string>
-    <string name="no_devices">Nie znaleziono urządzeń. Naciśnij „Skanuj".</string>
-    <string name="devices_header">Wybierz lampę UV</string>
-    <string name="unknown_device">Nieznane urządzenie</string>
-    <string name="permission_rationale">Aplikacja potrzebuje uprawnień Bluetooth, aby wyszukać i połączyć się z lampą UV.</string>
-    <string name="grant_permissions">Przyznaj uprawnienia</string>
-    <string name="bluetooth_disabled">Włącz Bluetooth, aby wyszukać lampę UV.</string>
+    <string name="seconds">sec</string>
+    <string name="seconds_unit">s</string>
+    <string name="recent_times">Recently used</string>
+    <string name="save_profile_title">Save profile (%1$s)</string>
+    <string name="profile_name">Profile name</string>
+    <string name="profile_overwrite_hint">A profile with this name will be overwritten</string>
+    <string name="profiles">Profiles</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete_profile">Delete profile</string>
+    <string name="delete_profile_confirm">Delete profile “%1$s”?</string>
+    <string name="delete">Delete</string>
+    <string name="no_devices">No devices found. Tap “Scan”.</string>
+    <string name="devices_header">Select UV lamp</string>
+    <string name="unknown_device">Unknown device</string>
+    <string name="permission_rationale">The app needs Bluetooth permissions to find and connect to the UV lamp.</string>
+    <string name="grant_permissions">Grant permissions</string>
+    <string name="bluetooth_disabled">Turn on Bluetooth to find the UV lamp.</string>
 </resources>

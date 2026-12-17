@@ -34,9 +34,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.agsoft.uvtimer.ui.UvTimerScreen
+import com.agsoft.uvtimer.ui.UvTimerTopBar
 import com.agsoft.uvtimer.ui.theme.UVTimerTheme
 
-/** Uprawnienia BLE zależne od wersji Androida. */
 private val blePermissions: Array<String> =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
@@ -50,9 +50,21 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             UVTimerTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                val viewModel: UvTimerViewModel = viewModel()
+                Scaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    topBar = {
+                        UvTimerTopBar(
+                            connected = viewModel.connectionState == ConnectionState.READY,
+                            onDisconnect = viewModel::onDisconnect,
+                        )
+                    },
+                ) { innerPadding ->
                     PermissionGate(modifier = Modifier.padding(innerPadding)) {
-                        UvTimerScreen(viewModel = viewModel())
+                        UvTimerScreen(
+                            viewModel = viewModel,
+                            modifier = Modifier.padding(innerPadding),
+                        )
                     }
                 }
             }
@@ -60,10 +72,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/**
- * Prosi o uprawnienia Bluetooth i renderuje [content] dopiero po ich przyznaniu.
- * W przeciwnym razie pokazuje wyjaśnienie i przycisk ponowienia.
- */
 @Composable
 private fun PermissionGate(
     modifier: Modifier = Modifier,

@@ -32,7 +32,8 @@ This project is designed to upgrade and replace the classic analog circuit based
 ├── .gitignore          # Git ignore rules
 ├── README.md           # Project documentation
 └── Related/
-    ├── Android/        # Android Studio project for the smartphone app
+    ├── Android/
+    │   └── prebuilt/   # Precompiled release APK ready to install
     └── Kicad/          # KiCad schematic and PCB layout files
 ```
 
@@ -48,8 +49,29 @@ This project is designed to upgrade and replace the classic analog circuit based
 3. Build and flash the firmware to your ESP32 board.
 
 ### Mobile App (Android)
-* Open the `Related/Android/` directory using **Android Studio**.
-* Build and install the APK on your Android device to control the lamp over BLE.
+
+- **Quick Install:** Download the precompiled APK directly from [Related/Android/prebuilt/app-release.apk](Related/Android/prebuilt/app-release.apk) and install it on your Android device (you may need to allow installation from unknown sources).
+- **Build from Source:** Alternatively, open the `Related/Android/` directory in **Android Studio**, build, and install the app manually.
+
+#### App Screenshots
+
+| Time & Profile Selection | Active Countdown |
+| :---: | :---: |
+| <img src="docs/images/screen1.png" width="260" alt="Time and Profile Selection"> | <img src="docs/images/screen2.png" width="260" alt="Active Countdown"> |
+
+## Changelog
+
+### v1.1.0 (Android App UI & BLE Update)
+- **Redesigned UI:** Added a dark theme with an interactive circular dial for precise time selection and live countdown progress.
+- **Custom Profiles:** Added the ability to save, select, and delete custom time presets.
+- **Recently Used:** Added a quick-access dropdown list for recently used timer values.
+- **Improved BLE Discovery & Bluetooth Check:** Fixed lamp scanning reliability and added a prompt to enable Bluetooth if it is turned off, preventing the app from scanning indefinitely.
+
+*All UI and functional improvements in this release were shaped by 5 months of real-world use, making the workflow significantly smoother and more comfortable during DIY PCB fabrication and other UV curing tasks.*
+
+### v1.0.0 (Initial Release)
+- **Hardware & Firmware:** Replaced the legacy NE555 analog timer with an ESP32 microcontroller driving a BT136 triac.
+- **BLE Control:** Implemented basic Bluetooth Low Energy communication between the ESP32 and the Android app.
 
 ## License
 

@@ -22,19 +22,13 @@ import android.os.Looper
 import android.os.ParcelUuid
 import androidx.core.content.ContextCompat
 
-/** Urządzenie znalezione podczas skanowania BLE. */
 data class DiscoveredDevice(val address: String, val name: String)
 
-/**
- * Cienka warstwa nad android.bluetooth.* obsługująca skanowanie, połączenie GATT
- * i protokół UVTimer. Wszystkie zdarzenia raportowane są w górę na wątku głównym
- * przez lambdy przekazane w konstruktorze. Wywołujący musi wcześniej uzyskać
- * uprawnienia Bluetooth (BLUETOOTH_SCAN / BLUETOOTH_CONNECT lub ACCESS_FINE_LOCATION).
- */
 @SuppressLint("MissingPermission")
 class UvTimerBleManager(
     private val context: Context,
     private val onScanResult: (DiscoveredDevice) -> Unit,
+    private val onScanStopped: () -> Unit,
     private val onConnecting: () -> Unit,
     private val onReady: () -> Unit,
     private val onDisconnected: () -> Unit,
@@ -55,18 +49,16 @@ class UvTimerBleManager(
     private var controlChar: BluetoothGattCharacteristic? = null
     private var statusChar: BluetoothGattCharacteristic? = null
 
-    /** Kolejka operacji zapisu — GATT dopuszcza tylko jedną operację naraz. */
     private data class WriteOp(val characteristic: BluetoothGattCharacteristic, val value: ByteArray)
     private val writeQueue = ArrayDeque<WriteOp>()
     private var writeInProgress = false
 
     fun isBluetoothEnabled(): Boolean = adapter?.isEnabled == true
 
-    // ---------------------------------------------------------------- Skanowanie
-
-    fun startScan() {
-        if (scanning || !hasScanPermission() || !isBluetoothEnabled()) return
-        val bleScanner = scanner ?: return
+    fun startScan(): Boolean {
+        if (scanning) return true
+        if (!hasScanPermission() || !isBluetoothEnabled()) return false
+        val bleScanner = scanner ?: return false
         seenAddresses.clear()
         scanning = true
 
@@ -80,18 +72,27 @@ class UvTimerBleManager(
             .build()
 
         bleScanner.startScan(filters, settings, scanCallback)
-        // Auto-stop po 10 s, aby nie skanować w nieskończoność.
-        mainHandler.postDelayed(::stopScan, SCAN_TIMEOUT_MS)
+        mainHandler.postDelayed(scanTimeout, SCAN_TIMEOUT_MS)
+        return true
     }
 
     fun stopScan() {
         if (!scanning) return
         scanning = false
-        mainHandler.removeCallbacks(::stopScan)
-        if (hasScanPermission()) scanner?.stopScan(scanCallback)
+        mainHandler.removeCallbacks(scanTimeout)
+        if (hasScanPermission() && isBluetoothEnabled()) {
+            runCatching { scanner?.stopScan(scanCallback) }
+        }
+        mainHandler.post(onScanStopped)
     }
 
+    private val scanTimeout = Runnable { stopScan() }
+
     private val scanCallback = object : ScanCallback() {
+        override fun onScanFailed(errorCode: Int) {
+            mainHandler.post { stopScan() }
+        }
+
         override fun onScanResult(callbackType: Int, result: ScanResult) {
             val device = result.device
             val address = device.address ?: return
@@ -100,8 +101,6 @@ class UvTimerBleManager(
             mainHandler.post { onScanResult(DiscoveredDevice(address, name)) }
         }
     }
-
-    // ---------------------------------------------------------------- Połączenie
 
     fun connect(address: String) {
         if (!hasConnectPermission()) return
@@ -168,7 +167,6 @@ class UvTimerBleManager(
             }
         }
 
-        // Wariant deprecjonowany (API < 33) — deleguje do wspólnej obsługi.
         @Deprecated("Deprecated in Java")
         @Suppress("DEPRECATION")
         override fun onCharacteristicChanged(
@@ -208,9 +206,6 @@ class UvTimerBleManager(
         }
     }
 
-    // ---------------------------------------------------------------- Sterowanie
-
-    /** Wysyła czas naświetlania (SET_TIME) i sygnał START (CONTROL=0x01). */
     fun startExposure(totalSeconds: Int) {
         val timeChar = setTimeChar ?: return
         val ctrlChar = controlChar ?: return
@@ -218,7 +213,6 @@ class UvTimerBleManager(
         enqueueWrite(ctrlChar, byteArrayOf(BleContract.CONTROL_START))
     }
 
-    /** Wysyła sygnał STOP (CONTROL=0x00). */
     fun stopExposure() {
         val ctrlChar = controlChar ?: return
         enqueueWrite(ctrlChar, byteArrayOf(BleContract.CONTROL_STOP))
@@ -251,8 +245,6 @@ class UvTimerBleManager(
         }
     }
 
-    // ---------------------------------------------------------------- Uprawnienia
-
     private fun hasScanPermission(): Boolean =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             granted(Manifest.permission.BLUETOOTH_SCAN)
@@ -264,7 +256,7 @@ class UvTimerBleManager(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             granted(Manifest.permission.BLUETOOTH_CONNECT)
         } else {
-            true // Na API < 31 połączenie GATT nie wymaga uprawnienia runtime.
+            true
         }
 
     private fun granted(permission: String): Boolean =
