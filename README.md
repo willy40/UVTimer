@@ -15,6 +15,8 @@ This project is a modern, BLE-controlled replacement for the traditional NE555 h
 This project is designed to upgrade and replace the classic analog circuit based on the NE555 timer and BT134/BT136 triac. For a detailed breakdown of how the original UV lamps operate, their schematics, and common hardware issues, check out this excellent reference article:
 * **Project Context & Teardown:** [Jak naprawić suszarkę do paznokci (lampę UV)](https://wiedza-jest-super.blogspot.com/2017/03/jak-naprawic-suszarke-do-paznokci-lampe.html)
 
+Low-cost UV lamps typically rely on a basic RC network around an NE555 set to a nominal 120-second cycle. Over the years, aging capacitors cause severe timing drift—in my unit, actual exposure times varied unpredictably between 30 and 200 seconds. While acceptable for nail polish, such inconsistency makes reliable photoresist and solder mask exposure for DIY PCBs nearly impossible.
+
 ## Features
 
 * **Direct Triac Control:** The base circuit connects directly to a BT136 triac via a current-limiting resistor.
